@@ -122,10 +122,23 @@ class SceneBuilder:
                         float(view_angle), 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
         sensor = self.sim.createVisionSensor(1, int_params, float_params)
         self.sim.setObjectParent(sensor, parent, True)
-        # Mount slightly ahead of the flange, optical axis along +z of the tip.
-        self.sim.setObjectPosition(sensor, parent, [0.0, 0.0, 0.05])
-        self.sim.setObjectOrientation(sensor, parent, [0.0, 0.0, 0.0])
+        # Mount on the flange; a CoppeliaSim vision sensor looks along its -Z, so the
+        # configured mount_rpy (default pi about X) points it forward along the tool.
+        self.sim.setObjectPosition(sensor, parent, list(CONFIG.camera.mount_offset))
+        self.sim.setObjectOrientation(sensor, parent, list(CONFIG.camera.mount_rpy))
+        self.sim.setObjectAlias(sensor, "RobotB_Camera")
         return sensor
+
+    def _add_floating_view(self, sensor: int) -> None:
+        """Show a floating view of the camera in the GUI (like the demo inset)."""
+        if not CONFIG.camera.show_floating_view:
+            return
+        try:
+            view = self.sim.floatingViewAdd(0.82, 0.82, 0.3, 0.3, 0)
+            self.sim.adjustView(view, sensor, 64)   # associate view with the sensor
+            _log.info("Floating camera view added")
+        except Exception as exc:  # pragma: no cover - GUI/version dependent
+            _log.warning("Could not add floating view: %s", exc)
 
     def _resolve_tip(self, base: int, joints: List[int]) -> int:
         """Best-effort resolution of the end-effector tip/connection dummy."""
@@ -171,11 +184,14 @@ class SceneBuilder:
         panda_joints = self._joints_in_tree(panda)
         panda_tip = self._resolve_tip(panda, panda_joints)
         vision = self._create_vision_sensor(panda_tip)
+        self._add_floating_view(vision)
 
-        # Object (respondable, dynamic) on Robot A's table.
+        # Object on Robot A's table. Kinematic (static, non-respondable) so it does
+        # NOT fall under gravity and can be driven to ride with the gripper tip on
+        # grasp -- physics-based grasping is unreliable for this kinematic demo.
         obj = self._cuboid(CONFIG.obj.size, CONFIG.obj.pickup_position,
-                           color=CONFIG.obj.color_rgb, mass=CONFIG.obj.mass,
-                           static=False, respondable=True)
+                           color=CONFIG.obj.color_rgb, mass=0.0,
+                           static=True, respondable=False)
         self.sim.setObjectAlias(obj, "TrackedObject")
 
         # Sync-point reference dummy.

@@ -154,12 +154,19 @@ def run_online(duration: Optional[float] = None) -> DataLogger:
     robot_b = RobotB(vision_bridge, dt=dt, grace_frames=int(1.0 / dt))
 
     bridge.start()
+    # Place the (kinematic) object at the pickup pose on Robot A's table.
+    bridge.set_object_position(handles.obj, CONFIG.obj.pickup_position)
     detections = 0
     n_steps = int(duration / dt)
     try:
         for k in range(n_steps):
             t = k * dt
             st_a = robot_a.update(t)
+            # Once grasped, the object rides exactly with the real gripper tip
+            # (kinematic grasp) so it visibly moves with the UR5 along the pattern.
+            if st_a.holding:
+                tip_pos = bridge.get_object_position(handles.gripper_tip)
+                bridge.set_object_position(handles.obj, tip_pos)
             try:
                 st_b = robot_b.update(t)
             except TrackingLostError as exc:

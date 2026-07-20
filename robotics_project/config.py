@@ -167,6 +167,14 @@ class CameraConfig:
     far_clip: float = 10.0
     # Perspective (True) vs orthographic (False).
     perspective: bool = True
+    # Orientation (rad, relative to the end-effector tip) of the vision sensor.
+    # A CoppeliaSim vision sensor looks along its -Z axis, so a pi rotation about X
+    # points it forward along the tool's +Z (toward the workspace). Flip if the
+    # camera faces the wrong way in your CoppeliaSim version.
+    mount_rpy: Tuple[float, float, float] = (3.14159, 0.0, 0.0)
+    mount_offset: Tuple[float, float, float] = (0.0, 0.0, 0.05)
+    # Show a floating view of the camera in the CoppeliaSim GUI (like the demo inset).
+    show_floating_view: bool = True
 
 
 # --------------------------------------------------------------------------- #

@@ -116,6 +116,9 @@ class SimBridge:
     def get_object_position(self, handle: int, relative_to: int = -1) -> np.ndarray:
         return np.asarray(self.sim.getObjectPosition(handle, relative_to), dtype=float)
 
+    def set_object_position(self, handle: int, position, relative_to: int = -1) -> None:
+        self.sim.setObjectPosition(handle, list(map(float, position)), relative_to)
+
     # --------------------------------------------------------------------- #
     # Joints
     # --------------------------------------------------------------------- #
