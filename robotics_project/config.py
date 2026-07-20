@@ -263,6 +263,13 @@ class ControlConfig:
     velocity_saturation_frac: float = 0.4
     # Robot A joint controller P-gain for setpoint tracking (when not using sim IK).
     robot_a_kp: float = 5.0
+    # Online (CoppeliaSim native-IK) visual-aiming gains for Robot B. These map the
+    # image-feature error to incremental camera pose changes each step; flip a sign
+    # if the Panda turns the wrong way in your setup.
+    online_aim_yaw_gain: float = 0.6      # response to horizontal centroid error
+    online_aim_pitch_gain: float = 0.6    # response to vertical centroid error
+    online_approach_gain: float = 0.4     # response to apparent-size (standoff) error
+    online_step_limit: float = 0.05       # max per-step increment (rad / m)
 
 
 # --------------------------------------------------------------------------- #

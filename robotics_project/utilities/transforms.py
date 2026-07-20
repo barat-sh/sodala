@@ -125,6 +125,60 @@ def matrix_to_axis_angle(R: np.ndarray) -> np.ndarray:
     return axis * angle
 
 
+def matrix_to_quaternion(R: np.ndarray) -> np.ndarray:
+    """Convert a 3x3 rotation matrix to a quaternion ``[qx, qy, qz, qw]``
+    (CoppeliaSim's pose convention)."""
+    R = np.asarray(R, dtype=float)
+    tr = np.trace(R)
+    if tr > 0:
+        s = np.sqrt(tr + 1.0) * 2
+        qw = 0.25 * s
+        qx = (R[2, 1] - R[1, 2]) / s
+        qy = (R[0, 2] - R[2, 0]) / s
+        qz = (R[1, 0] - R[0, 1]) / s
+    elif R[0, 0] > R[1, 1] and R[0, 0] > R[2, 2]:
+        s = np.sqrt(1.0 + R[0, 0] - R[1, 1] - R[2, 2]) * 2
+        qw = (R[2, 1] - R[1, 2]) / s
+        qx = 0.25 * s
+        qy = (R[0, 1] + R[1, 0]) / s
+        qz = (R[0, 2] + R[2, 0]) / s
+    elif R[1, 1] > R[2, 2]:
+        s = np.sqrt(1.0 + R[1, 1] - R[0, 0] - R[2, 2]) * 2
+        qw = (R[0, 2] - R[2, 0]) / s
+        qx = (R[0, 1] + R[1, 0]) / s
+        qy = 0.25 * s
+        qz = (R[1, 2] + R[2, 1]) / s
+    else:
+        s = np.sqrt(1.0 + R[2, 2] - R[0, 0] - R[1, 1]) * 2
+        qw = (R[1, 0] - R[0, 1]) / s
+        qx = (R[0, 2] + R[2, 0]) / s
+        qy = (R[1, 2] + R[2, 1]) / s
+        qz = 0.25 * s
+    return np.array([qx, qy, qz, qw])
+
+
+def quaternion_to_matrix(q) -> np.ndarray:
+    """Convert a quaternion ``[qx, qy, qz, qw]`` to a 3x3 rotation matrix."""
+    x, y, z, w = np.asarray(q, dtype=float)
+    n = np.sqrt(x * x + y * y + z * z + w * w)
+    if n < 1e-12:
+        return np.eye(3)
+    x, y, z, w = x / n, y / n, z / n, w / n
+    return np.array([
+        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+    ])
+
+
+def pose7(position, rpy) -> list:
+    """Return a CoppeliaSim pose ``[x,y,z,qx,qy,qz,qw]`` from position + RPY."""
+    q = matrix_to_quaternion(rpy_to_matrix(*rpy))
+    p = np.asarray(position, dtype=float)
+    return [float(p[0]), float(p[1]), float(p[2]),
+            float(q[0]), float(q[1]), float(q[2]), float(q[3])]
+
+
 def pose_error(T_current: np.ndarray, T_desired: np.ndarray) -> np.ndarray:
     """6-vector spatial error [translation(3); rotation(3)] from current to desired.
 

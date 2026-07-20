@@ -52,6 +52,9 @@ class SceneHandles:
     vision_sensor: int
     obj: int
     gripper_tip: int
+    panda_tip: int
+    ur5_target: int
+    panda_target: int
     sync_dummy: int
     extras: dict = field(default_factory=dict)
 
@@ -199,6 +202,15 @@ class SceneBuilder:
         self.sim.setObjectPosition(sync, -1, list(CONFIG.motion.center))
         self.sim.setObjectAlias(sync, "SyncTarget")
 
+        # IK target dummies (free dummies the native simIK chains track). Initialised
+        # at each arm's current tip pose to avoid an initial jump.
+        ur5_target = self.sim.createDummy(0.02)
+        self.sim.setObjectPose(ur5_target, self.sim.getObjectPose(gripper_tip, -1), -1)
+        self.sim.setObjectAlias(ur5_target, "UR5_IKTarget")
+        panda_target = self.sim.createDummy(0.02)
+        self.sim.setObjectPose(panda_target, self.sim.getObjectPose(panda_tip, -1), -1)
+        self.sim.setObjectAlias(panda_target, "Panda_IKTarget")
+
         # Collision collection: everything vs. the object (for collision monitoring).
         extras = {}
         try:
@@ -214,5 +226,6 @@ class SceneBuilder:
             ur5_base=ur5, ur5_joints=ur5_joints,
             panda_base=panda, panda_joints=panda_joints,
             vision_sensor=vision, obj=obj, gripper_tip=gripper_tip,
+            panda_tip=panda_tip, ur5_target=ur5_target, panda_target=panda_target,
             sync_dummy=sync, extras=extras,
         )

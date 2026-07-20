@@ -139,6 +139,7 @@ def run_offline(duration: Optional[float] = None) -> DataLogger:
 def run_online(duration: Optional[float] = None) -> DataLogger:
     from scene.scene_builder import SceneBuilder
     from utilities.sim_bridge import SimBridge
+    from controllers.online_drivers import OnlineRobotA, OnlineRobotB
 
     dt = CONFIG.simulation.timestep_s
     duration = duration or CONFIG.simulation.max_duration_s
@@ -148,10 +149,14 @@ def run_online(duration: Optional[float] = None) -> DataLogger:
     bridge.set_stepping(CONFIG.simulation.use_stepping)
     handles = SceneBuilder(bridge).build()
 
-    gripper = Gripper(bridge, handles.gripper_tip, handles.obj)
-    robot_a = RobotA(bridge, handles.ur5_joints, gripper, time_optimal=False)
-    vision_bridge = bridge.vision_only_view(handles.vision_sensor, handles.panda_joints)
-    robot_b = RobotB(vision_bridge, dt=dt, grace_frames=int(1.0 / dt))
+    # Both arms are driven through CoppeliaSim's native IK (convention-free), so the
+    # UR5 reaches the object and the Panda points its camera regardless of how the
+    # shipped models define their joint zeros.
+    robot_a = OnlineRobotA(bridge, handles.ur5_base, handles.gripper_tip,
+                           handles.ur5_target)
+    robot_b = OnlineRobotB(bridge, handles.panda_base, handles.panda_tip,
+                           handles.panda_target, handles.vision_sensor,
+                           dt=dt, grace_frames=int(1.0 / dt))
 
     bridge.start()
     # Place the (kinematic) object at the pickup pose on Robot A's table.
@@ -161,29 +166,27 @@ def run_online(duration: Optional[float] = None) -> DataLogger:
     try:
         for k in range(n_steps):
             t = k * dt
-            st_a = robot_a.update(t)
-            # Once grasped, the object rides exactly with the real gripper tip
-            # (kinematic grasp) so it visibly moves with the UR5 along the pattern.
-            if st_a.holding:
+            phase, holding, _ = robot_a.update(t)
+            # Once grasped, the object rides exactly with the real gripper tip.
+            if holding:
                 tip_pos = bridge.get_object_position(handles.gripper_tip)
                 bridge.set_object_position(handles.obj, tip_pos)
-            try:
-                st_b = robot_b.update(t)
-            except TrackingLostError as exc:
-                _log.warning("t=%.2f: %s", t, exc)
-                st_b = None
-            else:
-                detections += int(st_b.detected)
+            st_b = robot_b.update(t)
+            detections += int(st_b["detected"])
             # Ground-truth object pose is read here ONLY for logging/metrics,
             # never passed to Robot B.
             obj_pos = bridge.get_object_position(handles.obj)
             logger.log_step(
-                t=round(t, 4), phase=st_a.phase.value, holding=int(st_a.holding),
+                t=round(t, 4), phase=phase.value, holding=int(holding),
                 objx=obj_pos[0], objy=obj_pos[1], objz=obj_pos[2],
-                detected=int(st_b.detected) if st_b else 0,
-                pixel_error=st_b.pixel_error if st_b else float("nan"),
-                feature_error=st_b.feature_error if st_b else float("nan"),
+                detected=int(st_b["detected"]),
+                pixel_error=st_b["pixel_error"],
             )
+            if k % int(2.0 / dt) == 0:      # ~every 2 s of sim time
+                pe = st_b["pixel_error"]
+                _log.info("t=%4.1fs | %-16s hold=%d | detected=%s pixel_err=%s",
+                          t, phase.value, int(holding), st_b["detected"],
+                          f"{pe:.0f}" if pe == pe else "n/a")
             bridge.step()
     finally:
         bridge.stop()
