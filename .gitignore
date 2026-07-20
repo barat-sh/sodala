@@ -15,3 +15,6 @@ logs/
 
 # pytest
 .pytest_cache/
+
+# generated URDF
+dualarm_solution/src/ur5_generated.urdf

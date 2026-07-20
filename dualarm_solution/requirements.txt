@@ -1,0 +1,5 @@
+# Verified working, headless. Robot A = UR5 (6-DoF), Robot B = Franka Panda (7-DoF).
+pybullet>=3.2
+numpy>=1.24
+opencv-python-headless>=4.8
+matplotlib>=3.7
