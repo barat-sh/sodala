@@ -85,13 +85,25 @@ class SceneBuilder:
         return h
 
     # ------------------------------------------------------------------ #
-    def _load_model(self, rel_path: str) -> int:
+    def _load_model(self, rel_path: str, alternates=()) -> int:
+        """Load a model, trying ``rel_path`` then any ``alternates`` (filenames vary
+        across CoppeliaSim versions). ``sim.loadModel`` raises on a missing file, so
+        each candidate is guarded."""
         resources = self.sim.getStringParam(self.sim.stringparam_resourcesdir)
-        full = f"{resources}/models/{rel_path}"
-        handle = self.sim.loadModel(full)
-        if handle < 0:
-            raise SceneBuildError(f"Failed to load model: {full}")
-        return handle
+        candidates = [rel_path] + [a for a in alternates if a != rel_path]
+        tried = []
+        for rel in candidates:
+            full = f"{resources}/models/{rel}"
+            tried.append(full)
+            try:
+                handle = self.sim.loadModel(full)
+            except Exception:
+                continue
+            if handle is not None and handle >= 0:
+                _log.info("Loaded model: %s", full)
+                return handle
+        raise SceneBuildError("Could not load model. Tried:\n  " + "\n  ".join(tried)
+                              + "\nSet CONFIG.<robot>.model_path to the correct filename.")
 
     def _joints_in_tree(self, base: int) -> List[int]:
         joints = self.sim.getObjectsInTree(base, self.sim.object_joint_type, 0)
@@ -144,14 +156,15 @@ class SceneBuilder:
                       table_h - 0.01), color=(0.6, 0.5, 0.3))
 
         # Robot A: UR5.
-        ur5 = self._load_model(CONFIG.ur5.model_path)
+        ur5 = self._load_model(CONFIG.ur5.model_path, CONFIG.ur5.model_alternates)
         self.sim.setObjectPosition(ur5, -1, list(CONFIG.ur5.base_position))
         self.sim.setObjectOrientation(ur5, -1, list(CONFIG.ur5.base_orientation_rpy))
         ur5_joints = self._joints_in_tree(ur5)
         gripper_tip = self._resolve_tip(ur5, ur5_joints)
 
         # Robot B: Franka Panda + end-effector vision sensor.
-        panda = self._load_model(CONFIG.panda.model_path)
+        panda = self._load_model(CONFIG.panda.model_path,
+                                 CONFIG.panda.model_alternates)
         self.sim.setObjectPosition(panda, -1, list(CONFIG.panda.base_position))
         self.sim.setObjectOrientation(panda, -1,
                                       list(CONFIG.panda.base_orientation_rpy))

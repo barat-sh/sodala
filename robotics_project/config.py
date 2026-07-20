@@ -71,6 +71,12 @@ class UR5Config:
     n_joints: int = 6
     # Model file, relative to CoppeliaSim's resources/models directory.
     model_path: str = "robots/non-mobile/UR5.ttm"
+    # Fallback filenames tried if ``model_path`` is absent (varies by version).
+    model_alternates: Tuple[str, ...] = (
+        "robots/non-mobile/UR5.ttm",
+        "robots/non-mobile/ur5.ttm",
+        "robots/non-mobile/UR5e.ttm",
+    )
     base_position: Tuple[float, float, float] = (0.0, 0.0, 0.7)   # on top of table A
     base_orientation_rpy: Tuple[float, float, float] = (0.0, 0.0, 0.0)
     # Joint limits (rad). UR5 joints are +/- 2*pi mechanically; we clamp to +/- pi
@@ -90,6 +96,14 @@ class PandaConfig:
     name: str = "Robot B (Panda)"
     n_joints: int = 7
     model_path: str = "robots/non-mobile/Franka Emika Panda.ttm"
+    # Fallback filenames tried if ``model_path`` is absent (varies by version).
+    model_alternates: Tuple[str, ...] = (
+        "robots/non-mobile/Franka Emika Panda.ttm",
+        "robots/non-mobile/FrankaEmikaPanda.ttm",
+        "robots/non-mobile/Franka.ttm",
+        "robots/non-mobile/panda.ttm",
+        "robots/non-mobile/Panda.ttm",
+    )
     base_position: Tuple[float, float, float] = (1.4, 0.0, 0.7)   # facing Robot A
     base_orientation_rpy: Tuple[float, float, float] = (0.0, 0.0, 3.14159)  # yaw 180 deg
     # Official Panda joint limits (rad).
