@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Run artifacts
+logs/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Keep generated report figures under version control (they are deliverables),
+# but ignore ad-hoc scratch outputs.
+/scratch/

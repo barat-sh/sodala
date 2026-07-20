@@ -1,0 +1,14 @@
+# Core scientific stack
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+
+# Computer vision (headless build is fine for servers; use opencv-python for GUI)
+opencv-contrib-python>=4.8      # 'contrib' provides cv2.aruco
+
+# CoppeliaSim ZeroMQ Remote API client
+coppeliasim-zmqremoteapi-client>=2.0.0
+cbor2>=5.4                      # transport dependency of the ZMQ client
+
+# Testing
+pytest>=7.4

@@ -1,0 +1,14 @@
+# Virtual environment (test-only, not part of the deliverable)
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Run artifacts
+robotics_project/logs/
+logs/
+
+# OS
+.DS_Store
